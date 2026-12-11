@@ -11,8 +11,11 @@ const App = {
     this.ctx = this.canvas.getContext('2d');
     Save.load();
     SFX.setMuted(!!Save.data.settings.muted);
+    Touch.init();
     this.fit();
     window.addEventListener('resize', () => this.fit());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.fit(), 200));
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
     UI.init();
     this.drawLoading();
     await loadAssets();
@@ -32,17 +35,62 @@ const App = {
     requestAnimationFrame((t) => this.loop(t));
   },
 
+  // adatta vista di gioco e interfaccia a qualsiasi schermo (desktop, tablet, telefono)
   fit() {
-    const st = document.getElementById('stage');
-    const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
-    st.style.transform = `translate(-50%, -50%) scale(${s})`;
-    st.style.transformOrigin = '50% 50%';
+    const W = window.innerWidth, H = window.innerHeight;
+    const base = Math.min(W / 1280, H / 720);
+    const small = base < 0.72;
+    document.body.classList.toggle('touch', Touch.enabled);
+    document.body.classList.toggle('portrait', Touch.enabled && H > W);
+
+    // vista di gioco: sui telefoni si inquadra meno campo (giocatori più grandi)
+    const vh = small ? 560 : 720;
+    const vw = clamp(Math.round(vh * W / H), 960, 1600);
+    const s = Math.min(W / vw, H / vh);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const c = this.canvas;
+    c.width = Math.round(vw * s * dpr);
+    c.height = Math.round(vh * s * dpr);
+    c.style.width = `${vw * s}px`;
+    c.style.height = `${vh * s}px`;
+    c.style.left = `${(W - vw * s) / 2}px`;
+    c.style.top = `${(H - vh * s) / 2}px`;
+    setViewSize(vw, vh, s * dpr);
+
+    // interfaccia: riempie lo schermo; sui telefoni usa un layout compatto che scorre
+    const ui = document.getElementById('ui');
+    let us = base;
+    if (small) us = clamp(W / 1000, 0.5, 1);
+    ui.style.width = `${W / us}px`;
+    ui.style.height = `${H / us}px`;
+    ui.style.transform = `scale(${us})`;
+    ui.classList.toggle('compact', small);
+
+    if (this.match && !this.match.paused && !this.match.ended && this.match.state !== 'interval' && Touch.enabled && H > W) this.pause();
+    if (Touch.visible) Touch.resetBase();
+    if (!this.match) this.drawIdle(performance.now() / 1000);
+  },
+
+  canFullscreen() {
+    const d = document.documentElement;
+    return !!(d.requestFullscreen || d.webkitRequestFullscreen);
+  },
+
+  toggleFullscreen() {
+    const d = document.documentElement;
+    const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (isFs) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const req = d.requestFullscreen || d.webkitRequestFullscreen;
+    const p = req && req.call(d);
+    const lock = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
+    if (p && p.then) p.then(lock).catch(() => {}); else lock();
   },
 
   drawLoading() {
     const g = this.ctx;
-    g.fillStyle = '#3e7cb5'; g.fillRect(0, 0, 1280, 720);
-    g.fillStyle = '#fff'; g.font = '32px sans-serif'; g.textAlign = 'center'; g.fillText('Caricamento…', 640, 360);
+    g.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    g.fillStyle = '#3e7cb5'; g.fillRect(0, 0, VIEW_W, VIEW_H);
+    g.fillStyle = '#fff'; g.font = '32px sans-serif'; g.textAlign = 'center'; g.fillText('Caricamento…', VIEW_W / 2, VIEW_H / 2);
   },
 
   loop(t) {
@@ -58,7 +106,9 @@ const App = {
         this.acc -= step; n++;
       }
       this.match.draw();
+      Touch.setVisible(window.__matchActive && !this.match.paused && !this.match.ended);
     } else {
+      Touch.setVisible(false);
       clearEdges();
       this.drawIdle(t / 1000);
     }
@@ -69,9 +119,9 @@ const App = {
   drawIdle(t) {
     if (!FIELD_CANVAS) return;
     const g = this.ctx;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
     const cx = MX + Math.sin(t * 0.15) * 120, cy = MY + Math.cos(t * 0.11) * 80;
-    g.drawImage(FIELD_CANVAS, -(cx - 640), -(cy - 360));
+    g.drawImage(FIELD_CANVAS, -(cx - VIEW_W / 2), -(cy - VIEW_H / 2));
   },
 
   startMatch(pending) {

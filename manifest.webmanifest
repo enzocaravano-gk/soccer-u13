@@ -1,0 +1,15 @@
+{
+  "name": "SOCCER U13",
+  "short_name": "Soccer U13",
+  "description": "Calcio a 9 con torneo U13",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#3e7cb5",
+  "theme_color": "#3e7cb5",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

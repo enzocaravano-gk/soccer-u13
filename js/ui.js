@@ -21,7 +21,14 @@ const UI = {
     });
   },
 
-  set(html) { this.root.innerHTML = html; },
+  // sostituisce la schermata; se è la stessa schermata mantiene la posizione di scorrimento
+  set(html, id = null) {
+    const keep = id && id === this.screenId;
+    const prev = keep ? [...this.root.querySelectorAll('.screen, .scroll')].map((e) => e.scrollTop) : null;
+    this.root.innerHTML = html;
+    this.screenId = id;
+    if (prev) [...this.root.querySelectorAll('.screen, .scroll')].forEach((e, i) => { if (prev[i]) e.scrollTop = prev[i]; });
+  },
   clear() { this.root.innerHTML = ''; },
 
   toast(msg) {
@@ -62,9 +69,10 @@ const UI = {
             <button class="btn blue" data-a="friendly">Amichevole</button>
             <button class="btn white" data-a="settings">Impostazioni</button>
             <button class="btn white" data-a="controls">Comandi</button>
+            ${Touch.enabled && App.canFullscreen() ? '<button class="btn white" data-a="fullscreen">Schermo intero</button>' : ''}
           </div>
         </div>
-        <div class="foot-note">Grafica: Kenney Sports Pack (CC0) · M = audio on/off</div>
+        <div class="foot-note">Grafica: Kenney Sports Pack (CC0)${Touch.enabled ? '' : ' · M = audio on/off'}</div>
       </div>`);
   },
 
@@ -73,7 +81,7 @@ const UI = {
     const seg = (name, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button class="${String(v) === String(cur) ? 'on' : ''}" data-a="setOpt" data-v="${name}:${v}">${l}</button>`).join('')}</div>`;
     this.set(`
       <div class="screen overlay">
-        <div class="panel modal col" style="gap:18px;min-width:560px">
+        <div class="panel modal col" style="gap:18px;min-width:min(560px, 100%)">
           <div class="h1" style="color:#fff">Impostazioni</div>
           <div class="row"><div class="grow">Durata di ogni tempo</div>${seg('quarterMin', [[1, "1'"], [2, "2'"], [3, "3'"], [5, "5'"]], s.quarterMin)}</div>
           <div class="row"><div class="grow">Difficoltà (nuovo torneo)</div>${seg('difficulty', Object.entries(DIFFICULTY).map(([k, v]) => [k, v.name]), s.difficulty)}</div>
@@ -85,6 +93,14 @@ const UI = {
   },
 
   controlsHTML() {
+    if (Touch.enabled) return `
+      <div class="keys">
+        <span><b>Joystick</b> (pollice sinistro)</span><span>Muovi il giocatore · spingilo fino al bordo per scattare</span>
+        <span><span class="chip CEN" style="width:70px">PASSA</span></span><span>Tocco: passaggio · tieni premuto: cross / lancio lungo · senza palla: cambia giocatore</span>
+        <span><span class="chip ATT" style="width:70px">TIRA</span></span><span>Tieni premuto per caricare il tiro · senza palla: scivolata</span>
+        <span><b>II</b></span><span>Pausa</span>
+      </div>
+      <p class="muted" style="margin:12px 0 0">Mentre tiri, inclina il joystick in su o in giù per mirare all'angolo. Il passaggio va al compagno nella direzione del joystick.</p>`;
     return `
       <div class="keys">
         <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Muovi il giocatore</span>
@@ -156,7 +172,7 @@ const UI = {
           <button class="btn small blue" data-a="lineupFromEdit">Formazione</button>
           <button class="btn small" data-a="saveTeam">${this.editAfter === 'startTournament' ? 'Inizia il torneo!' : 'Salva'}</button>
         </div>
-        <div class="row" style="align-items:stretch;flex:1;min-height:0">
+        <div class="row fill stack-c" style="align-items:stretch">
           <div class="panel col grow" style="min-height:0">
             <div class="row">
               <label class="muted">Nome</label><input type="text" maxlength="22" value="${this.esc(t.name)}" data-c="tName" style="width:180px">
@@ -164,14 +180,14 @@ const UI = {
               <label class="muted">Maglia</label>
               <div class="kit-pick">${KIT_KEYS.map((k) => `<button class="${t.kit === k ? 'on' : ''}" data-a="kit" data-v="${k}" title="${KITS[k].name}"><img src="${playerSpriteSrc(k, 1)}"></button>`).join('')}</div>
             </div>
-            <div class="scroll" style="flex:1;min-height:0">
+            <div class="scroll fill iscroll">
               <table class="roster-table">
                 <tr><th>N°</th><th></th><th style="text-align:left">Nome</th><th>Ruolo</th>${STATS.map((s) => `<th>${s.name.slice(0, 3).toUpperCase()}</th>`).join('')}<th>OVR</th><th>Punti</th><th></th></tr>
                 ${rows}
               </table>
             </div>
           </div>
-          <div class="panel col" style="width:360px">
+          <div class="panel col side-panel">
             <div class="row">${this.avatar(t.kit, sel.look, 64)}<div class="grow"><div class="h2" style="margin:0">${this.esc(sel.name)}</div><div class="row" style="gap:6px"><span class="chip ${sel.role}">${sel.role}</span><span class="muted">${ROLE_NAMES[sel.role]} · n° ${sel.number}${sel.goals ? ` · ${sel.goals} gol` : ''}</span></div></div><span class="ovr" style="width:46px;height:34px;line-height:34px;font-size:18px">${overall(sel)}</span></div>
             <div class="panel soft" style="padding:10px 14px">
               <div class="row"><span class="grow">Punti abilità liberi</span><b style="font-size:22px;color:#219a55">${Math.max(0, sp)}</b></div>
@@ -185,7 +201,7 @@ const UI = {
             <div class="muted" style="font-size:12px">Abilità: la <b>Velocità</b> fa correre, il <b>Tiro</b> dà potenza e precisione, il <b>Passaggio</b> precisione nei passaggi, il <b>Dribbling</b> protegge palla, la <b>Difesa</b> vince i contrasti, la <b>Parata</b> serve ai portieri.</div>
           </div>
         </div>
-      </div>`);
+      </div>`, 'edit');
   },
 
   // ======================= FORMAZIONE =======================
@@ -215,8 +231,8 @@ const UI = {
       </div>`;
     }).join('');
     return `
-      <div class="row" style="align-items:stretch;gap:16px;min-height:0;flex:1">
-        <div class="col" style="width:560px">
+      <div class="row fill" style="align-items:stretch;gap:16px">
+        <div class="col lineup-pitch">
           <div class="row"><span class="muted">Modulo</span><div class="seg">${FORMATION_KEYS.map((f) => `<button class="${team.formation === f ? 'on' : ''}" data-a="formation" data-v="${f}">${f}</button>`).join('')}</div><div class="spacer"></div><button class="btn small white" data-a="autoLineup">Auto</button></div>
           <div class="mini-pitch">
             <div class="ln" style="left:2%;top:4%;right:2%;bottom:4%"></div>
@@ -226,9 +242,9 @@ const UI = {
             <div class="ln" style="right:2%;top:24%;width:14%;height:52%"></div>
             ${slotHTML}
           </div>
-          <div class="muted">Clicca un ruolo in campo e poi un giocatore (o viceversa) per scambiarli. Bordo arancione = giocatore fuori ruolo.</div>
+          <div class="muted">${Touch.enabled ? 'Tocca' : 'Clicca'} un ruolo in campo e poi un giocatore (o viceversa) per scambiarli. Bordo arancione = giocatore fuori ruolo.</div>
         </div>
-        <div class="col grow scroll" style="min-height:0"><div class="plist">${items}</div></div>
+        <div class="col grow scroll iscroll" style="min-height:0"><div class="plist">${items}</div></div>
       </div>`;
   },
 
@@ -271,7 +287,7 @@ const UI = {
     this.set(`
       <div class="screen">
         <div class="row" style="margin-bottom:12px"><h1 class="h1" style="margin:0">Formazione</h1><div class="spacer"></div><button class="btn" data-a="lineupDone">Fatto</button></div>
-        <div class="panel col" style="flex:1;min-height:0" id="lineupBox">${this.lineupHTML(Save.data.team)}</div>
+        <div class="panel col fill" id="lineupBox">${this.lineupHTML(Save.data.team)}</div>
       </div>`);
   },
 
@@ -321,13 +337,13 @@ const UI = {
           <button class="btn small white" data-a="menu">Menu</button>
           <button class="btn small orange" data-a="editTeamHub">Squadra${d.team.trainingPoints ? ` (+${d.team.trainingPoints})` : ''}</button>
         </div>
-        <div class="row" style="align-items:stretch;flex:1;min-height:0">
+        <div class="row fill stack-c" style="align-items:stretch">
           <div class="col grow">
             <div class="panel">${this.standingsHTML(T, 'A')}</div>
             <div class="panel">${this.standingsHTML(T, 'B')}</div>
             ${T.phase !== 'groups' ? `<div class="panel">${this.bracketHTML(T)}</div>` : '<div class="muted" style="color:#d6e6f5">Le prime due di ogni girone vanno in semifinale: 1ª A contro 2ª B e 1ª B contro 2ª A.</div>'}
           </div>
-          <div class="col" style="width:400px">
+          <div class="col side-panel-w">
             ${nf ? `
             <div class="panel col" style="align-items:center;gap:8px">
               <div class="muted">${Tournament.stageName(nf)}</div>
@@ -343,7 +359,7 @@ const UI = {
               <div class="h2">Partite del turno</div>
               ${roundFx.map((f) => this.fixtureHTML(T, f)).join('')}
             </div>
-            ${T.phase === 'groups' ? `<div class="panel scroll" style="flex:1;min-height:0"><div class="h2">Risultati</div>${T.fixtures.filter((f) => f.played).map((f) => this.fixtureHTML(T, f)).join('') || '<div class="muted">Nessuna partita giocata.</div>'}</div>` : ''}
+            ${T.phase === 'groups' ? `<div class="panel scroll fill iscroll"><div class="h2">Risultati</div>${T.fixtures.filter((f) => f.played).map((f) => this.fixtureHTML(T, f)).join('') || '<div class="muted">Nessuna partita giocata.</div>'}</div>` : ''}
           </div>
         </div>
       </div>`);
@@ -366,7 +382,7 @@ const UI = {
           <button class="btn small white" data-a="${friendlyOpp ? 'menu' : 'hub'}">Indietro</button>
           <button class="btn orange" data-a="kickoff">Calcio d'inizio!</button>
         </div>
-        <div class="panel col" style="flex:1;min-height:0" id="lineupBox">${this.lineupHTML(d.team)}</div>
+        <div class="panel col fill" id="lineupBox">${this.lineupHTML(d.team)}</div>
       </div>`);
   },
 
@@ -412,11 +428,11 @@ const UI = {
     const half = m.quarter === 2;
     this.set(`
       <div class="screen overlay" style="padding:20px">
-        <div class="panel col" style="width:1180px;height:680px;gap:10px">
+        <div class="panel col interval-panel">
           <div class="row"><div class="h2" style="margin:0">Fine ${m.quarter}° tempo${half ? ' · si cambia campo' : ''}</div><div class="spacer"></div><span class="muted">Cambi liberi: puoi sostituire chi è stanco</span><button class="btn orange" data-a="nextQuarter">Inizia ${m.quarter + 1}° tempo</button></div>
           ${this.scoreHTML(m)}
           <div class="row" style="align-items:flex-start"><div class="grow">${this.scorersHTML(m)}</div><div style="width:380px">${this.statsHTML(m)}</div></div>
-          <div class="col" style="flex:1;min-height:0" id="lineupBox">${this.lineupHTML(Save.data.team, m.stam)}</div>
+          <div class="col fill" id="lineupBox">${this.lineupHTML(Save.data.team, m.stam)}</div>
         </div>
       </div>`);
   },
@@ -492,6 +508,7 @@ const UI = {
     hub() { this.hub(); },
     settings() { this.settings(); },
     controls() { this.controls(); },
+    fullscreen() { App.toggleFullscreen(); },
     setOpt(v) {
       const [k, val] = v.split(':');
       const s = Save.data.settings;

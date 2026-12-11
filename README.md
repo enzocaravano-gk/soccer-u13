@@ -18,7 +18,18 @@ e vai su http://localhost:8613
   Pareggio in semifinale/finale = calci di rigore. Dopo ogni partita guadagni punti allenamento.
 - Salvataggio automatico nel browser.
 
-## Comandi
+## Giocare su telefono e tablet
+Apri il link con il telefono **in orizzontale**. Per giocare a schermo intero su iPhone usa
+Condividi → *Aggiungi a Home*; su Android c'è il pulsante *Schermo intero* nel menu.
+
+| Comando | Azione |
+|---|---|
+| Joystick (pollice sinistro) | Muovi · spinto fino al bordo = scatto |
+| PASSA | Tocco: passaggio · tenuto premuto: cross / lancio lungo · senza palla: cambia giocatore |
+| TIRA | Tieni premuto per caricare il tiro · senza palla: scivolata |
+| II | Pausa |
+
+## Comandi da tastiera
 | Tasto | Azione |
 |---|---|
 | Frecce / WASD | Muovi |

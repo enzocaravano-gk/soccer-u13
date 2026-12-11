@@ -1,7 +1,10 @@
 // Motore partita: calcio a 9, vista dall'alto, sprite Kenney
 // Mondo in pixel "logici"; il canvas è 1280x720 e la telecamera segue il pallone.
 
-const VIEW_W = 1280, VIEW_H = 720;
+// dimensioni della vista (cambiano con lo schermo: vedi App.fit)
+let VIEW_W = 1280, VIEW_H = 720, RENDER_SCALE = 1;
+function setViewSize(w, h, scale) { VIEW_W = w; VIEW_H = h; RENDER_SCALE = scale; }
+const isTouchUI = () => typeof Touch !== 'undefined' && Touch.enabled;
 const WORLD_W = 1600, WORLD_H = 1040;
 const PX0 = 80, PY0 = 70, PX1 = 1520, PY1 = 970;
 const PW = PX1 - PX0, PH = PY1 - PY0, MX = (PX0 + PX1) / 2, MY = (PY0 + PY1) / 2;
@@ -445,8 +448,14 @@ class Match {
 
     let ix = (kd(...K_RIGHT) ? 1 : 0) - (kd(...K_LEFT) ? 1 : 0);
     let iy = (kd(...K_DOWN) ? 1 : 0) - (kd(...K_UP) ? 1 : 0);
-    const il = Math.hypot(ix, iy);
+    let il = Math.hypot(ix, iy);
     if (il > 0) { ix /= il; iy /= il; }
+    // joystick virtuale: direzione analogica e velocità proporzionale
+    let speedK = 1;
+    if (isTouchUI() && Touch.mag > 0.15) {
+      ix = Touch.vec.x / Touch.mag; iy = Touch.vec.y / Touch.mag; il = 1;
+      speedK = clamp(Touch.mag / 0.8, 0.35, 1);
+    }
 
     const sp = this.setpiece;
     if (sp && sp.side === side && sp.taker !== c && b.owner && b.owner.side === side) {
@@ -463,7 +472,7 @@ class Match {
       if (sp.t > 8) { const bp = this.bestPass(c); if (bp) this.passTo(c, bp.t, bp.lob); }
     } else {
       const ms = this.maxSpeed(c);
-      c.dx = ix * ms; c.dy = iy * ms;
+      c.dx = ix * ms * speedK; c.dy = iy * ms * speedK;
       c.sprint = kd(...K_SPRINT) && this.stamina(c) > 4 && il > 0;
       if (il === 0 && b.receiver === c && !b.owner) {
         const t = { x: b.x + b.vx * 0.2, y: b.y + b.vy * 0.2 };
@@ -1257,7 +1266,7 @@ class Match {
   // =================== DISEGNO ===================
   draw() {
     const g = this.g;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
     g.clearRect(0, 0, VIEW_W, VIEW_H);
     const ox = Math.round(VIEW_W / 2 - this.cam.x), oy = Math.round(VIEW_H / 2 - this.cam.y);
     g.save();
@@ -1463,14 +1472,17 @@ class Match {
     // suggerimento per i calci piazzati del giocatore
     const sp = this.setpiece;
     if (sp && this.ctrl && sp.taker === this.ctrl && this.state === 'play') {
-      const txt = sp.type === 'kickoff' ? 'Muoviti o passa per iniziare' : sp.type === 'corner' ? 'Frecce: mira · X passaggio · C / Spazio cross' : 'Frecce: mira · X passaggio · C lancio';
+      const t = isTouchUI();
+      const txt = sp.type === 'kickoff' ? 'Muoviti o passa per iniziare'
+        : t ? (sp.type === 'corner' ? 'Joystick: mira · PASSA corto · tieni premuto per il cross' : 'Joystick: mira · PASSA · tieni premuto per il lancio')
+        : sp.type === 'corner' ? 'Frecce: mira · X passaggio · C / Spazio cross' : 'Frecce: mira · X passaggio · C lancio';
       outlinedText(g, txt, VIEW_W / 2, VIEW_H - 40, 22, '#fff', '#2b3a55', 6);
     }
 
     // giocatore controllato
     if (this.ctrl) {
       const c = this.ctrl, k = KITS[c.side.kit];
-      const bx = 18, by = VIEW_H - 74;
+      const bx = 18, by = isTouchUI() ? 80 : VIEW_H - 74;
       g.fillStyle = '#2d5f8c'; roundRect(g, bx, by + 5, 270, 56, 14); g.fill();
       g.fillStyle = '#fff'; roundRect(g, bx, by, 270, 56, 14); g.fill();
       g.fillStyle = k.color; g.strokeStyle = k.dark; g.lineWidth = 3;
@@ -1489,7 +1501,7 @@ class Match {
 
   drawRadar(g) {
     const w = 210, h = w * PH / PW;
-    const x = VIEW_W - w - 18, y = VIEW_H - h - 18;
+    const x = VIEW_W - w - 18, y = isTouchUI() ? 18 : VIEW_H - h - 18;
     g.fillStyle = 'rgba(45,95,140,0.85)'; roundRect(g, x - 6, y - 6, w + 12, h + 12, 10); g.fill();
     g.fillStyle = 'rgba(46,204,113,0.9)'; g.fillRect(x, y, w, h);
     g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.5;
@@ -1532,8 +1544,9 @@ class Match {
     });
     let hint = '';
     if (P.phase === 'aim') {
-      if (P.userShoots) hint = '↑ / ↓ scegli l\'angolo · SPAZIO tira';
-      else if (P.userSaves) hint = '↑ / ↓ scegli dove tuffarti!';
+      const t = isTouchUI();
+      if (P.userShoots) hint = t ? 'Joystick ↑ / ↓ scegli l\'angolo · TIRA' : '↑ / ↓ scegli l\'angolo · SPAZIO tira';
+      else if (P.userSaves) hint = t ? 'Joystick ↑ / ↓ scegli dove tuffarti!' : '↑ / ↓ scegli dove tuffarti!';
     }
     if (hint) outlinedText(g, hint, VIEW_W / 2, y - 26, 22, '#fff', '#2b3a55', 6);
     if (P.shooter) outlinedText(g, `Tira: ${shortName(P.shooter.d.name)} (${P.shooter.side.team.abbr})`, VIEW_W / 2, 100, 22, '#fff', '#2b3a55', 6);
