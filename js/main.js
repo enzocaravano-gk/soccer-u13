@@ -55,7 +55,9 @@ const App = {
     c.style.height = `${vh * s}px`;
     c.style.left = `${(W - vw * s) / 2}px`;
     c.style.top = `${(H - vh * s) / 2}px`;
-    setViewSize(vw, vh, s * dpr);
+    // margini di sicurezza (notch) letti dal CSS, in pixel dello schermo
+    const { sal, sar } = this.safeInsets();
+    setViewSize(vw, vh, s * dpr, sal / s, sar / s);
 
     // interfaccia: riempie lo schermo; sui telefoni usa un layout compatto che scorre
     const ui = document.getElementById('ui');
@@ -64,11 +66,24 @@ const App = {
     ui.style.width = `${W / us}px`;
     ui.style.height = `${H / us}px`;
     ui.style.transform = `scale(${us})`;
+    ui.style.setProperty('--us', us);
     ui.classList.toggle('compact', small);
 
     if (this.match && !this.match.paused && !this.match.ended && this.match.state !== 'interval' && Touch.enabled && H > W) this.pause();
     if (Touch.visible) Touch.resetBase();
     if (!this.match) this.drawIdle(performance.now() / 1000);
+  },
+
+  // le variabili CSS con env() non si possono leggere direttamente: uso un elemento sonda
+  safeInsets() {
+    let p = this._probe;
+    if (!p) {
+      p = this._probe = document.createElement('div');
+      p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
+      document.body.appendChild(p);
+    }
+    const cs = getComputedStyle(p);
+    return { sal: parseFloat(cs.paddingLeft) || 0, sar: parseFloat(cs.paddingRight) || 0 };
   },
 
   canFullscreen() {

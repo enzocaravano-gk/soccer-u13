@@ -164,7 +164,7 @@ const UI = {
 
     this.set(`
       <div class="screen">
-        <div class="row" style="margin-bottom:12px">
+        <div class="row topbar">
           <h1 class="h1" style="margin:0">La mia squadra</h1>
           <div class="spacer"></div>
           ${inT ? `<span class="tag">Punti allenamento: <b style="color:#219a55">${t.trainingPoints}</b></span>` : ''}
@@ -286,7 +286,7 @@ const UI = {
     this.lineupStam = null;
     this.set(`
       <div class="screen">
-        <div class="row" style="margin-bottom:12px"><h1 class="h1" style="margin:0">Formazione</h1><div class="spacer"></div><button class="btn" data-a="lineupDone">Fatto</button></div>
+        <div class="row topbar"><h1 class="h1" style="margin:0">Formazione</h1><div class="spacer"></div><button class="btn" data-a="lineupDone">Fatto</button></div>
         <div class="panel col fill" id="lineupBox">${this.lineupHTML(Save.data.team)}</div>
       </div>`);
   },
@@ -331,7 +331,7 @@ const UI = {
     const phaseTitle = T.phase === 'groups' ? `Fase a gironi · Giornata ${T.round} di 3` : T.phase === 'semis' ? 'Semifinali' : 'Finale';
     this.set(`
       <div class="screen">
-        <div class="row" style="margin-bottom:12px">
+        <div class="row topbar">
           <h1 class="h1" style="margin:0">Torneo U13</h1><span class="tag">${phaseTitle}</span>
           <div class="spacer"></div>
           <button class="btn small white" data-a="menu">Menu</button>
@@ -375,7 +375,7 @@ const UI = {
     this.lineupStam = null;
     this.set(`
       <div class="screen">
-        <div class="row" style="margin-bottom:12px">
+        <div class="row topbar">
           <h1 class="h1" style="margin:0">${this.esc(label)}</h1>
           <span class="tag">${this.kitDot(d.team.kit)} ${this.esc(d.team.name)} &nbsp;vs&nbsp; ${this.esc(opp.name)} ${this.kitDot(opp.kit === d.team.kit ? ['white', 'red', 'blue', 'green'].find((k) => k !== d.team.kit) : opp.kit)}</span>
           <div class="spacer"></div>
@@ -427,9 +427,9 @@ const UI = {
     this.lineupStam = m.stam;
     const half = m.quarter === 2;
     this.set(`
-      <div class="screen overlay" style="padding:20px">
+      <div class="screen overlay">
         <div class="panel col interval-panel">
-          <div class="row"><div class="h2" style="margin:0">Fine ${m.quarter}° tempo${half ? ' · si cambia campo' : ''}</div><div class="spacer"></div><span class="muted">Cambi liberi: puoi sostituire chi è stanco</span><button class="btn orange" data-a="nextQuarter">Inizia ${m.quarter + 1}° tempo</button></div>
+          <div class="row topbar" style="margin:0"><div class="h2" style="margin:0">Fine ${m.quarter}° tempo${half ? ' · si cambia campo' : ''}</div><div class="spacer"></div><span class="muted">Cambi liberi: puoi sostituire chi è stanco</span><button class="btn orange" data-a="nextQuarter">Inizia ${m.quarter + 1}° tempo</button></div>
           ${this.scoreHTML(m)}
           <div class="row" style="align-items:flex-start"><div class="grow">${this.scorersHTML(m)}</div><div style="width:380px">${this.statsHTML(m)}</div></div>
           <div class="col fill" id="lineupBox">${this.lineupHTML(Save.data.team, m.stam)}</div>
@@ -476,7 +476,7 @@ const UI = {
     const T = Save.data.tournament;
     this.set(`
       <div class="screen">
-        <div class="row" style="margin-bottom:12px"><h1 class="h1" style="margin:0">Eliminati!</h1><div class="spacer"></div><button class="btn small white" data-a="menu">Menu</button></div>
+        <div class="row topbar"><h1 class="h1" style="margin:0">Eliminati!</h1><div class="spacer"></div><button class="btn small white" data-a="menu">Menu</button></div>
         <div class="panel col" style="gap:14px;align-items:center">
           <div class="h2">La tua squadra è fuori dal torneo. Peccato!</div>
           <div class="muted">Puoi simulare il resto del torneo e vedere chi vince.</div>
@@ -491,7 +491,7 @@ const UI = {
     const won = T.champion === 'user';
     const champ = Tournament.team(T, T.champion);
     this.set(`
-      <div class="screen pitch-bg" style="align-items:center;justify-content:center;gap:18px">
+      <div class="screen pitch-bg center-y" style="align-items:center;gap:18px">
         <div class="trophy">🏆</div>
         <h1 class="title-big" style="font-size:72px;text-align:center">${won ? 'CAMPIONI!' : 'TORNEO FINITO'}</h1>
         <div class="panel col" style="align-items:center;gap:10px">

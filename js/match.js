@@ -3,7 +3,8 @@
 
 // dimensioni della vista (cambiano con lo schermo: vedi App.fit)
 let VIEW_W = 1280, VIEW_H = 720, RENDER_SCALE = 1;
-function setViewSize(w, h, scale) { VIEW_W = w; VIEW_H = h; RENDER_SCALE = scale; }
+let HUD_L = 0, HUD_R = 0; // margini per notch / bordi curvi (unità della vista)
+function setViewSize(w, h, scale, safeL = 0, safeR = 0) { VIEW_W = w; VIEW_H = h; RENDER_SCALE = scale; HUD_L = safeL; HUD_R = safeR; }
 const isTouchUI = () => typeof Touch !== 'undefined' && Touch.enabled;
 const WORLD_W = 1600, WORLD_H = 1040;
 const PX0 = 80, PY0 = 70, PX1 = 1520, PY1 = 970;
@@ -1436,7 +1437,7 @@ class Match {
   drawHUD(g) {
     // tabellone
     const s0 = this.sides[0], s1 = this.sides[1];
-    const x = 18, y = 16;
+    const x = 18 + HUD_L, y = 16;
     g.fillStyle = '#2d5f8c'; roundRect(g, x, y + 5, 380, 52, 14); g.fill();
     g.fillStyle = '#ffffff'; roundRect(g, x, y, 380, 52, 14); g.fill();
     const kitDot = (cx, s) => {
@@ -1482,7 +1483,7 @@ class Match {
     // giocatore controllato
     if (this.ctrl) {
       const c = this.ctrl, k = KITS[c.side.kit];
-      const bx = 18, by = isTouchUI() ? 80 : VIEW_H - 74;
+      const bx = 18 + HUD_L, by = isTouchUI() ? 80 : VIEW_H - 74;
       g.fillStyle = '#2d5f8c'; roundRect(g, bx, by + 5, 270, 56, 14); g.fill();
       g.fillStyle = '#fff'; roundRect(g, bx, by, 270, 56, 14); g.fill();
       g.fillStyle = k.color; g.strokeStyle = k.dark; g.lineWidth = 3;
@@ -1501,7 +1502,7 @@ class Match {
 
   drawRadar(g) {
     const w = 210, h = w * PH / PW;
-    const x = VIEW_W - w - 18, y = isTouchUI() ? 18 : VIEW_H - h - 18;
+    const x = VIEW_W - w - 18 - HUD_R, y = isTouchUI() ? 18 : VIEW_H - h - 18;
     g.fillStyle = 'rgba(45,95,140,0.85)'; roundRect(g, x - 6, y - 6, w + 12, h + 12, 10); g.fill();
     g.fillStyle = 'rgba(46,204,113,0.9)'; g.fillRect(x, y, w, h);
     g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.5;

@@ -145,8 +145,7 @@ const Touch = {
   },
 
   safeLeft() {
-    const v = getComputedStyle(document.documentElement).getPropertyValue('--sal');
-    return parseFloat(v) || 0;
+    return App.safeInsets().sal;
   },
 
   moveStick(x, y) {
